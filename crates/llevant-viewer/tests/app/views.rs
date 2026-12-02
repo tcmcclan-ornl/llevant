@@ -948,3 +948,70 @@ fn volumes_problems_and_alike() {
         save(&mut h, &PathBuf::from(path).with_extension("analyses.png"));
     }
 }
+
+/// The slice turned by quarter turns: R and Shift+R, the header's button,
+/// the grid's axis names, and the turn kept in the view state.
+#[test]
+fn slice_rotates_by_quarter_turns() {
+    let _one = serial();
+    if !adapter_available() {
+        eprintln!("skipped: no GPU adapter");
+        return;
+    }
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 800.0))
+        .wgpu_setup(llevant_viewer::app::wgpu_options().wgpu_setup)
+        .build_eframe(|cc| {
+            ViewerApp::new(cc, model("universes.i"), ViewState::new(), None).unwrap()
+        });
+    step_until(&mut h, "the model to load", |a| {
+        a.document().is_some() || a.error().is_some()
+    });
+    assert!(h.state().error().is_none(), "{:?}", h.state().error());
+    let doc = h.state_mut().document_mut().unwrap();
+    doc.execute(llevant_viewer::command::Command::SliceAt(
+        llevant_viewer::state::AxisName::Z,
+        0.0,
+    ));
+    h.run_steps(2);
+    let slice = h.get_by_label("slice view").rect().center();
+    h.event(egui::Event::PointerMoved(slice));
+    h.step();
+
+    let doc = |h: &Harness<'_, ViewerApp>| h.state().document().unwrap().slice.state();
+    let before = h.state().document().unwrap().slice.plane();
+    assert_eq!(doc(&h).rotation, 0);
+    assert_eq!(h.state().document().unwrap().slice.axis_names(), ["x", "y"]);
+
+    // R: clockwise, so +y is on the right; the view stays on the same point.
+    shortcut(&mut h, egui::Key::R, egui::Modifiers::NONE);
+    let d = h.state().document().unwrap();
+    let plane = d.slice.plane();
+    assert_eq!(plane.frame.u, [0.0, 1.0, 0.0]);
+    assert_eq!(plane.frame.v, [-1.0, 0.0, 0.0]);
+    assert_eq!(d.slice.axis_names(), ["y", "-x"]);
+    assert_eq!(
+        plane.frame.point(plane.centre),
+        before.frame.point(before.centre)
+    );
+    assert_eq!(h.state().view_state().slice.rotation, 1);
+
+    // The header's button: another turn.
+    h.get_by_label(icons::ROTATE_CW).click();
+    h.run_steps(2);
+    assert_eq!(doc(&h).rotation, 2);
+    assert_eq!(
+        h.state().document().unwrap().slice.axis_names(),
+        ["-x", "-y"]
+    );
+
+    // Shift+R: back, twice, to where it began.
+    h.event(egui::Event::PointerMoved(slice));
+    h.step();
+    shortcut(&mut h, egui::Key::R, egui::Modifiers::SHIFT);
+    shortcut(&mut h, egui::Key::R, egui::Modifiers::SHIFT);
+    let d = h.state().document().unwrap();
+    assert_eq!(d.slice.rotation, 0);
+    assert_eq!(d.slice.plane(), before);
+    assert_eq!(h.state().view_state().slice.rotation, 0);
+}

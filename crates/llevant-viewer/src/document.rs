@@ -1159,6 +1159,7 @@ impl Document {
                 }
             }
             Command::SliceThrough(p) => self.slice.go_to(p),
+            Command::RotateSlice(clockwise) => self.slice.rotate(clockwise),
             Command::SliceRadial(phi) => {
                 if self.slice.radial.is_none() {
                     let p = crate::panels::view_settings::default_axis_point(&self.region);

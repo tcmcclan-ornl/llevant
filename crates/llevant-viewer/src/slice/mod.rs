@@ -40,6 +40,16 @@ fn plane_axes(axis: AxisName) -> (usize, usize, usize) {
     }
 }
 
+/// A centre in a frame's coordinates, in those of the frame turned a
+/// quarter turn (see [`Frame::rotated`]): the same point of the plane.
+fn turned(c: [f64; 2], clockwise: bool) -> [f64; 2] {
+    if clockwise {
+        [c[1], -c[0]]
+    } else {
+        [-c[1], c[0]]
+    }
+}
+
 /// A plane and its coordinates: points `origin + a·u + b·v`, `n` its unit
 /// normal. For `x = at` (and y, z) the coordinates are the model's (y, z;
 /// x, z; x, y), as in MCNP plots; for a radial plane, the distance out
@@ -53,6 +63,16 @@ pub struct Frame {
 }
 
 impl Frame {
+    /// The view turned `quarters` quarter turns clockwise: what was up
+    /// is on the right.
+    pub fn rotated(self, quarters: u8) -> Frame {
+        let (mut u, mut v) = (self.u, self.v);
+        for _ in 0..quarters % 4 {
+            (u, v) = (v, scale(u, -1.0));
+        }
+        Frame { u, v, ..self }
+    }
+
     /// `axis = at`.
     pub fn axis(axis: AxisName, at: f64) -> Frame {
         let (n, a, b) = plane_axes(axis);
@@ -220,6 +240,8 @@ pub struct SliceView {
     pub at: f64,
     /// The plane through an axis at an angle, instead of `axis = at`.
     pub radial: Option<Radial>,
+    /// Quarter turns clockwise the view is turned (0 to 3).
+    pub rotation: u8,
     pub centre: [f64; 2],
     pub width: f64,
     /// Height over width of the view on screen (last frame).
@@ -314,6 +336,7 @@ impl SliceView {
             axis: s.axis,
             at: 0.0,
             radial: s.radial,
+            rotation: s.rotation % 4,
             centre: [0.0; 2],
             width: 1.0,
             aspect: 0.75,
@@ -462,16 +485,36 @@ impl SliceView {
             Some(r) => Frame::radial(r, self.at),
             None => Frame::axis(self.axis, self.at),
         }
+        .rotated(self.rotation)
+    }
+
+    /// Turn the view a quarter turn, about the centre of what is shown.
+    pub fn rotate(&mut self, clockwise: bool) {
+        self.centre = turned(self.centre, clockwise);
+        self.rotation = (self.rotation + if clockwise { 1 } else { 3 }) % 4;
     }
 
     /// Names of the plane's two coordinates: the model's for `x = at` (and
     /// y, z), out along the radius and up its axis for a radial plane.
     pub fn axis_names(&self) -> [&'static str; 2] {
-        match (self.radial.is_some(), self.axis) {
+        let base = match (self.radial.is_some(), self.axis) {
             (true, _) => ["r", "axis"],
             (false, AxisName::X) => ["y", "z"],
             (false, AxisName::Y) => ["x", "z"],
             (false, AxisName::Z) => ["x", "y"],
+        };
+        let neg = |n: &str| match n {
+            "x" => "-x",
+            "y" => "-y",
+            "z" => "-z",
+            "r" => "-r",
+            _ => "-axis",
+        };
+        match self.rotation % 4 {
+            0 => base,
+            1 => [base[1], neg(base[0])],
+            2 => [neg(base[0]), neg(base[1])],
+            _ => [neg(base[1]), base[0]],
         }
     }
 
@@ -479,6 +522,7 @@ impl SliceView {
     pub fn set_state(&mut self, s: &SliceState) {
         self.axis = s.axis;
         self.radial = s.radial;
+        self.rotation = s.rotation % 4;
         self.outline = s.outline;
         self.outline_by = s.outline_by;
         self.outline_colour = s.outline_colour;
@@ -504,6 +548,7 @@ impl SliceView {
             axis: self.axis,
             at: Some(self.at),
             radial: self.radial,
+            rotation: self.rotation,
             centre: Some(self.centre),
             width: Some(self.width),
             outline: self.outline,
@@ -1144,6 +1189,30 @@ mod tests {
         let mut other = cur.clone();
         other.frame = Frame::axis(AxisName::X, 0.0);
         assert!(SliceView::layer_rect(&cur, &other, rect).is_none());
+    }
+
+    #[test]
+    fn quarter_turns_keep_the_view_on_the_same_point() {
+        let f = Frame::axis(AxisName::Z, 3.0);
+        // A clockwise turn puts what was up (+y) on the right.
+        let r = f.rotated(1);
+        assert_eq!(r.u, [0.0, 1.0, 0.0]);
+        assert_eq!(r.v, [-1.0, 0.0, 0.0]);
+        assert_eq!(r.n, f.n);
+        assert_eq!(f.rotated(4), f);
+        // The same corner of the model shown by each turn's centre.
+        let p = [5.0, 7.0, 3.0];
+        for turns in 0..4u8 {
+            for cw in [true, false] {
+                let (mut c, mut quarters) = (f.coords(p).0, 0u8);
+                for _ in 0..turns {
+                    c = turned(c, cw);
+                    quarters = (quarters + if cw { 1 } else { 3 }) % 4;
+                }
+                let q = f.rotated(quarters).point(c);
+                assert!((0..3).all(|k| (q[k] - p[k]).abs() < 1e-12), "{turns} {cw}");
+            }
+        }
     }
 
     #[test]
