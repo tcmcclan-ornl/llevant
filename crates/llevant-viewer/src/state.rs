@@ -767,6 +767,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn slice_rotation_is_saved_only_when_turned() {
+        let s = SliceState::default();
+        assert!(!serde_json::to_string(&s).unwrap().contains("rotation"));
+        let turned = SliceState { rotation: 3, ..s };
+        let text = serde_json::to_string(&turned).unwrap();
+        assert!(text.contains("\"rotation\":3"));
+        assert_eq!(serde_json::from_str::<SliceState>(&text).unwrap(), turned);
+        // A view file from before rotation existed reads as not turned.
+        assert_eq!(
+            serde_json::from_str::<SliceState>("{}").unwrap().rotation,
+            0
+        );
+    }
+
+    #[test]
     fn json_round_trip() {
         let mut s = ViewState::new();
         s.camera = Some(CameraState {
