@@ -261,6 +261,10 @@ impl OutlineBy {
     }
 }
 
+fn no_rotation(n: &u8) -> bool {
+    *n == 0
+}
+
 /// The 2D slice: the plane `axis = at`, centred on `centre` (the plane's two
 /// coordinates, as in [`llevant::Slice::axis`]) and `width` cm wide.
 /// `None` fields fit the model.
@@ -275,6 +279,9 @@ pub struct SliceState {
     pub radial: Option<Radial>,
     pub centre: Option<[f64; 2]>,
     pub width: Option<f64>,
+    /// The view turned this many quarter turns clockwise (0 to 3).
+    #[serde(skip_serializing_if = "no_rotation")]
+    pub rotation: u8,
     /// Lines along boundaries.
     pub outline: bool,
     /// Which boundaries the lines are along.
@@ -301,6 +308,7 @@ impl Default for SliceState {
             radial: None,
             centre: None,
             width: None,
+            rotation: 0,
             outline: true,
             outline_by: OutlineBy::Cell,
             outline_colour: None,

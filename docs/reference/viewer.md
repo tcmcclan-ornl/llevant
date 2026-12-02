@@ -390,7 +390,10 @@ same size on screen whatever the zoom): a plane's
   default): lines of the plane's coordinates at round steps (1, 2 or 5 × 10ⁿ cm,
   fainter ones between), the zero lines stronger, numbered along the bottom and
   left edges, with which coordinate is which and the step in the corner. Fit
-  frames the model. The
+  frames the model. **Rotate** (R: a quarter turn clockwise; Shift+R:
+  counter-clockwise; the header's button and the command palette too) turns the
+  view by 90°, about its centre; the grid's coordinates follow (a minus sign
+  marks an axis that runs the other way). The
   right-click menu's "Radial slice through here" turns it to a point.
 - **Camera (the 3D view's header)**: Fit frames the visible model; **Ortho** (O)
   sees it straight on, every ray parallel.
@@ -538,7 +541,7 @@ be left out:
 | `clip` | plane cutting away the side its normal points to (read, but not edited in the viewer: use cuts) | none |
 | `cuts` | more cuts: `plane` (`point`, `normal`), `wedge` (about the axis through `point` along `axis`, from angle `from` to `to` in degrees, right-handed, measured from `zero`), `box` (`lo`, `hi`; `keep` the inside or cut it away) | none |
 | `cuts_off` | the cuts turned off (indices into `cuts`, from 0): kept, cutting nothing | none |
-| `slice` | plane `axis = at`, centred on `centre` (the plane's two coordinates: y, z for `x`; x, z for `y`; x, y for `z`), `width` cm wide; with `radial` (`point`, `axis`, `zero`, `phi`) the plane through that axis at `phi`, `at` off it, `centre` out along the radius and up the axis; `outline`, `outline_by` (`"cell"`, `"material"` or `"universe"`) and `outline_colour` (`[r, g, b]`), `cell_labels` / `surface_labels` (numbers written over it), and `grid` | frames the model, outlines between cells, no numbers, the grid |
+| `slice` | plane `axis = at`, centred on `centre` (the plane's two coordinates: y, z for `x`; x, z for `y`; x, y for `z`), `width` cm wide; with `radial` (`point`, `axis`, `zero`, `phi`) the plane through that axis at `phi`, `at` off it, `centre` out along the radius and up the axis; `rotation` (quarter turns clockwise, 0 to 3; `centre` is in the turned coordinates), `outline`, `outline_by` (`"cell"`, `"material"` or `"universe"`) and `outline_colour` (`[r, g, b]`), `cell_labels` / `surface_labels` (numbers written over it), and `grid` | frames the model, outlines between cells, no numbers, the grid |
 | `effects` | post-process effects (`outline`, `ambient_occlusion`; `outline_colour`, `[r, g, b]`) | both on, black outlines |
 | `backend` | `auto`, `gpu` or `cpu` | `auto` |
 | `budget_ms` | time per preview image (ms, 16 to 100): "While moving", responsive to sharp | 66 |

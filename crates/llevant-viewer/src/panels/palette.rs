@@ -465,6 +465,18 @@ fn commands(doc: Option<&Document>) -> Vec<Entry> {
             vec![Command::FrameSelection],
         ),
         e(
+            icons::ROTATE_CW,
+            "Rotate the slice clockwise",
+            "R",
+            vec![Command::RotateSlice(true)],
+        ),
+        e(
+            icons::ROTATE_CCW,
+            "Rotate the slice counter-clockwise",
+            "Shift+R",
+            vec![Command::RotateSlice(false)],
+        ),
+        e(
             icons::CAMERA,
             "Fit the 3D view to the model",
             "",

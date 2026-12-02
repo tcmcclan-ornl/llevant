@@ -106,13 +106,22 @@ pub fn slice(ui: &mut egui::Ui, doc: &mut Document, maximized: bool, out: &mut V
         View::Slice,
         maximized,
         out,
-        |ui, _| {
+        |ui, cmds| {
             if ui
                 .button(icons::FRAME)
                 .on_hover_text("Fit: the whole model in the slice")
                 .clicked()
             {
                 fit.set(true);
+            }
+            if ui
+                .button(icons::ROTATE_CW)
+                .on_hover_text(
+                    "Turn the slice a quarter turn clockwise (R; Shift+R: counter-clockwise)",
+                )
+                .clicked()
+            {
+                cmds.push(Command::RotateSlice(true));
             }
         },
         |ui, _| {

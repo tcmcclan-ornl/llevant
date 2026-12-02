@@ -568,6 +568,11 @@ pub fn shortcuts(ctx: &egui::Context, doc: &Document, out: &mut Vec<Command>) {
         if k(Modifiers::NONE, Key::F) {
             out.push(Command::FrameSelection);
         }
+        if k(Modifiers::SHIFT, Key::R) {
+            out.push(Command::RotateSlice(false));
+        } else if k(Modifiers::NONE, Key::R) {
+            out.push(Command::RotateSlice(true));
+        }
         if k(Modifiers::NONE, Key::O) {
             out.push(Command::Ortho(!doc.orbit.state.ortho));
         }

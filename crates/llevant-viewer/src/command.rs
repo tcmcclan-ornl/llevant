@@ -423,6 +423,8 @@ pub enum Command {
     /// The slice through the radial axis (z by default) at an angle
     /// (degrees).
     SliceRadial(f64),
+    /// Turn the slice view a quarter turn (clockwise for `true`).
+    RotateSlice(bool),
     /// Frame the visible model in 3D, keeping the direction of view.
     FitCamera,
     /// See the 3D view straight on (orthographic) or through a pinhole.
